@@ -29,6 +29,7 @@ No frameworks, no build step, no npm install. One `index.html`, open it, and you
 
 - 🖼️ **Image → particles**: brightness-aware sampling; only pixels with alpha > 128 become particles
 - 🎨 **5 render modes** switchable while rendering
+- 🎛️ **Parameter controls**: live sliders for particle size, animation speed and glow intensity
 - 🖱️ **Interactive camera**: drag pan + wheel zoom
 - 📊 **Live stats**: particle count, render FPS, current mode
 - ⚡ **Zero dependencies**: pure vanilla JS + Canvas 2D, works offline
@@ -53,7 +54,7 @@ python3 -m http.server 8000
 
 - [ ] WebGL2 renderer for 10× particle counts
 - [ ] Import true 3D Gaussian splat `.ply` files (render real trained splats, not just image-derived particles)
-- [ ] Expose effect parameters (particle size, speed, glow intensity) in the UI
+- [x] Expose effect parameters (particle size, speed, glow intensity) in the UI
 - [ ] Export the animated result as WebM / GIF
 
 ## License

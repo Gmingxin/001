@@ -243,6 +243,49 @@
             pointer-events: auto;
         }
 
+        .settings-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 260px;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        .settings-panel.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .setting-item label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            opacity: 0.85;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+            height: 4px;
+            accent-color: #667eea;
+            cursor: pointer;
+        }
+
         .effect-btn {
             padding: 10px 25px;
             border: 2px solid rgba(255, 255, 255, 0.3);
@@ -432,6 +475,21 @@
                     <button class="effect-btn" data-effect="sparkle">闪烁粒子</button>
                     <button class="effect-btn" data-effect="wave">波动粒子</button>
                 </div>
+
+                <div class="settings-panel" id="settings-panel">
+                    <div class="setting-item">
+                        <label>粒子大小 <span id="size-value">1.0×</span></label>
+                        <input type="range" id="size-slider" min="0.3" max="3" step="0.1" value="1">
+                    </div>
+                    <div class="setting-item">
+                        <label>动画速度 <span id="speed-value">1.0×</span></label>
+                        <input type="range" id="speed-slider" min="0.2" max="3" step="0.1" value="1">
+                    </div>
+                    <div class="setting-item">
+                        <label>发光强度 <span id="glow-value">1.0×</span></label>
+                        <input type="range" id="glow-slider" min="0" max="3" step="0.1" value="1">
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -491,6 +549,11 @@
                 this.lastFrameTime = 0;
                 this.frameCount = 0;
                 this.fps = 0;
+
+                // 可调参数（由设置面板控制）
+                this.sizeScale = 1;
+                this.speedScale = 1;
+                this.glowScale = 1;
                 
                 // 相机控制
                 this.camera = {
@@ -702,35 +765,35 @@
             
             updateStandardEffect(particle, time) {
                 // 标准效果：轻微浮动
-                particle.phase += 0.02 * particle.speed;
+                particle.phase += 0.02 * particle.speed * this.speedScale;
                 particle.y += Math.sin(particle.phase) * 0.3;
                 particle.x += Math.cos(particle.phase) * 0.2;
             }
             
             updateGlowEffect(particle, time) {
                 // 发光效果：脉冲式大小变化
-                particle.phase += 0.05 * particle.speed;
+                particle.phase += 0.05 * particle.speed * this.speedScale;
                 particle.size = particle.baseSize * (1 + Math.sin(particle.phase) * 0.5);
                 particle.y += Math.sin(particle.phase) * 0.2;
             }
             
             updateFlowEffect(particle, time) {
                 // 流动效果：波浪式运动
-                particle.phase += 0.03 * particle.speed;
+                particle.phase += 0.03 * particle.speed * this.speedScale;
                 particle.x += Math.sin(particle.phase) * 0.5;
                 particle.y += Math.cos(particle.phase * 0.5) * 0.3;
             }
             
             updateSparkleEffect(particle, time) {
                 // 闪烁效果：随机透明度变化
-                particle.phase += 0.1 * particle.speed;
+                particle.phase += 0.1 * particle.speed * this.speedScale;
                 particle.alpha = 0.5 + Math.sin(particle.phase) * 0.5;
                 particle.size = particle.baseSize * (0.8 + Math.random() * 0.4);
             }
             
             updateWaveEffect(particle, time) {
                 // 波动效果：正弦波运动
-                particle.phase += 0.04 * particle.speed;
+                particle.phase += 0.04 * particle.speed * this.speedScale;
                 const wave = Math.sin(particle.phase + particle.originalX * 0.01);
                 particle.z = particle.originalZ + wave * 50;
                 particle.y += Math.sin(particle.phase) * 0.4;
@@ -761,7 +824,7 @@
                 
                 // 根据深度调整大小和透明度
                 const depthScale = 1 + z / 500;
-                const scaledSize = size * depthScale;
+                const scaledSize = size * depthScale * this.sizeScale;
                 const scaledAlpha = alpha * (1 - z / 500);
                 
                 // 创建高斯渐变
@@ -791,7 +854,7 @@
                 
                 // 添加发光效果
                 if (this.currentEffect === 'glow' || this.currentEffect === 'sparkle') {
-                    this.ctx.shadowBlur = 20;
+                    this.ctx.shadowBlur = 20 * this.glowScale;
                     this.ctx.shadowColor = `rgba(${r}, ${g}, ${b}, ${scaledAlpha})`;
                     this.ctx.fill();
                     this.ctx.shadowBlur = 0;
@@ -829,6 +892,13 @@
             const renderBtn = document.getElementById('render-btn');
             const resetBtn = document.getElementById('reset-btn');
             const effectSelector = document.getElementById('effect-selector');
+            const settingsPanel = document.getElementById('settings-panel');
+            const sizeSlider = document.getElementById('size-slider');
+            const speedSlider = document.getElementById('speed-slider');
+            const glowSlider = document.getElementById('glow-slider');
+            const sizeValue = document.getElementById('size-value');
+            const speedValue = document.getElementById('speed-value');
+            const glowValue = document.getElementById('glow-value');
             const progressContainer = document.getElementById('progress-container');
             const progressCircle = document.getElementById('progress-circle');
             const progressText = document.getElementById('progress-text');
@@ -870,6 +940,23 @@
                 document.getElementById('render-mode').textContent = effectNames[stats.effect] || stats.effect;
             }
             
+            // 参数滑杆
+            sizeSlider.addEventListener('input', () => {
+                const v = parseFloat(sizeSlider.value);
+                renderer.sizeScale = v;
+                sizeValue.textContent = `${v.toFixed(1)}×`;
+            });
+            speedSlider.addEventListener('input', () => {
+                const v = parseFloat(speedSlider.value);
+                renderer.speedScale = v;
+                speedValue.textContent = `${v.toFixed(1)}×`;
+            });
+            glowSlider.addEventListener('input', () => {
+                const v = parseFloat(glowSlider.value);
+                renderer.glowScale = v;
+                glowValue.textContent = `${v.toFixed(1)}×`;
+            });
+
             // 文件上传处理
             uploadArea.addEventListener('click', () => {
                 fileInput.click();
@@ -891,6 +978,7 @@
                     imageLoaded = true;
                     btnGroup.classList.add('active');
                     effectSelector.classList.add('active');
+                    settingsPanel.classList.add('active');
                     statsPanel.classList.add('visible');
                     particleInfo.classList.add('visible');
                     
@@ -913,6 +1001,7 @@
                 progressContainer.classList.add('visible');
                 btnGroup.classList.remove('active');
                 effectSelector.classList.remove('active');
+                settingsPanel.classList.remove('active');
                 header.classList.add('hidden');
                 
                 updateStatus('初始化粒子系统...');
@@ -953,6 +1042,7 @@
                 progressContainer.classList.remove('visible');
                 btnGroup.classList.remove('active');
                 effectSelector.classList.remove('active');
+                settingsPanel.classList.remove('active');
                 statsPanel.classList.remove('visible');
                 particleInfo.classList.remove('visible');
                 header.classList.remove('hidden');
